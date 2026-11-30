@@ -1,0 +1,14 @@
+# Microsoft Foundry Copilot Harness (퍼블릭 프리뷰) — 공식 블로그의 축약 예제.
+# 전체 스키마와 harness.type 허용값은 공식 문서에서 재확인 필요.
+# 출처: https://devblogs.microsoft.com/foundry/microsoft-copilot-harness-in-foundry/
+services:
+  research-brief:
+    host: azure.ai.agent
+    kind: prompt
+    harness:
+      type: microsoft_copilot_preview
+    model: ${MODEL_DEPLOYMENT_NAME}
+    skills: [research-brief-skill]
+    tools:
+      - type: web_search
+      - type: code_interpreter
