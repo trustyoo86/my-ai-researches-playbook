@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  Baseline 2026-10 다이제스트 실습: 스크롤 기반 애니메이션(animation-timeline: view()) +
+  스코프드 커스텀 엘리먼트 레지스트리. 빌드 없이 브라우저에서 바로 열면 된다.
+  - 지원: Chrome/Edge 146+, Firefox 159+, Safari 26+ (레지스트리 기준)
+  - 실습 핵심: IntersectionObserver 없이 리빌이 동작하는지, DevTools Performance에서 메인 스레드 작업이 없는지 확인
+  출처: https://web.dev/blog/web-platform-10-2026
+-->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Baseline 2026-10 — scroll-driven animations & scoped registry</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; line-height: 1.6; }
+    header { height: 90vh; display: grid; place-items: center; background: #f4f4f5; }
+    .progress { position: fixed; inset: 0 0 auto 0; height: 4px; background: #2563eb;
+      transform-origin: 0 50%; animation: grow linear both; animation-timeline: scroll(root); }
+    @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    section { max-width: 640px; margin: 0 auto; padding: 2rem 1rem; }
+    .reveal { animation: fade-in linear both; animation-timeline: view(); animation-range: entry 0% cover 30%;
+      padding: 2rem; margin: 3rem 0; border-radius: 12px; background: #eef2ff; }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .reveal, .progress { animation: none; } }
+    #support { font-size: .9rem; color: #555; }
+  </style>
+</head>
+<body>
+  <div class="progress" aria-hidden="true"></div>
+  <header><div><h1>스크롤해보세요 ↓</h1><p id="support"></p></div></header>
+  <section>
+    <div class="reveal">1. JS 없이 CSS만으로 뷰포트 진입 시 페이드인</div>
+    <div class="reveal">2. 상단 진행률 바는 animation-timeline: scroll(root)</div>
+    <div class="reveal">3. 아래는 스코프드 레지스트리 데모 — 같은 태그 이름이 두 곳에서 다르게 렌더링됨</div>
+    <div class="reveal"><div id="lib-a"></div><div id="lib-b"></div></div>
+  </section>
+  <section style="height:60vh"></section>
+  <script type="module">
+    const s = document.getElementById("support");
+    const scrollOk = CSS.supports("animation-timeline: view()");
+    const scopedOk = (() => { try { new CustomElementRegistry(); return true; } catch { return false; } })();
+    s.textContent = `animation-timeline: ${scrollOk ? "지원" : "미지원"} · scoped registry: ${scopedOk ? "지원" : "미지원"}`;
+
+    // 두 "라이브러리"가 같은 태그 이름 my-tooltip을 서로 다른 구현으로 정의 — 전역 레지스트리였다면 충돌
+    class TooltipA extends HTMLElement { connectedCallback() { this.textContent = "🅰️ 라이브러리 A의 <my-tooltip>"; } }
+    class TooltipB extends HTMLElement { connectedCallback() { this.textContent = "🅱️ 라이브러리 B의 <my-tooltip>"; } }
+
+    function mount(hostId, Impl) {
+      const host = document.getElementById(hostId);
+      if (!scopedOk) { host.textContent = "(이 브라우저는 스코프드 레지스트리 미지원)"; return; }
+      const registry = new CustomElementRegistry();
+      registry.define("my-tooltip", Impl);
+      const shadow = host.attachShadow({ mode: "open", customElementRegistry: registry });
+      shadow.innerHTML = "<p><my-tooltip></my-tooltip></p>";
+    }
+    mount("lib-a", TooltipA);
+    mount("lib-b", TooltipB);
+  </script>
+</body>
+</html>
