@@ -1,0 +1,52 @@
+{
+  "format_version": "1.2",
+  "_comment": "가짜 plan. 속성 이름은 예시이며 실제 anthropics/anthropic provider 스키마와 다를 수 있다.",
+  "resource_changes": [
+    {
+      "address": "anthropic_beta_agent.support",
+      "type": "anthropic_beta_agent",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "name": "support",
+          "model": "claude-sonnet-5-5",
+          "system": "You answer billing questions.",
+          "mcp_servers": [{ "name": "orders", "url": "https://mcp.example.com/orders" }]
+        },
+        "after": {
+          "name": "support",
+          "model": "claude-opus-5-5",
+          "system": "You answer billing questions. Never issue refunds above 100 USD.",
+          "mcp_servers": [
+            { "name": "orders", "url": "https://mcp.example.com/orders" },
+            { "name": "crm", "url": "https://crm-mcp.partner.example.net/mcp" }
+          ]
+        }
+      }
+    },
+    {
+      "address": "anthropic_beta_agent.triage",
+      "type": "anthropic_beta_agent",
+      "change": {
+        "actions": ["delete", "create"],
+        "before": { "name": "triage", "model": "claude-haiku-5-5" },
+        "after": { "name": "triage-v2", "model": "claude-haiku-5-5" }
+      }
+    },
+    {
+      "address": "anthropic_beta_vault.support_secrets",
+      "type": "anthropic_beta_vault",
+      "change": { "actions": ["delete"], "before": { "name": "support-secrets" }, "after": null }
+    },
+    {
+      "address": "anthropic_beta_environment.sandbox",
+      "type": "anthropic_beta_environment",
+      "change": { "actions": ["no-op"], "before": { "name": "sandbox" }, "after": { "name": "sandbox" } }
+    },
+    {
+      "address": "aws_s3_bucket.logs",
+      "type": "aws_s3_bucket",
+      "change": { "actions": ["delete"], "before": { "bucket": "logs" }, "after": null }
+    }
+  ]
+}
