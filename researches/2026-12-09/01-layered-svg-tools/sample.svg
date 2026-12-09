@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <!-- 예시: 레이어가 최상위 <g id>로 나뉘고, 텍스트가 <text id>로 살아 있다고 가정한 포스터 (실제 Nano Banana 3 출력 구조는 확인 필요) -->
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
+  <g id="background" data-name="Background">
+    <rect width="800" height="1000" fill="url(#bg-grad)"/>
+  </g>
+  <g id="subject" data-name="Coffee cup">
+    <g id="cup-body">
+      <rect x="280" y="420" width="240" height="280" rx="24" fill="#e11d48"/>
+      <rect x="300" y="440" width="200" height="40" rx="12" fill="#ffffff" opacity="0.3"/>
+    </g>
+    <path d="M520 480 q80 0 80 80 t-80 80" fill="none" stroke="#e11d48" stroke-width="24"/>
+  </g>
+  <g id="copy" data-name="Text">
+    <text id="headline" x="400" y="240" text-anchor="middle" font-family="Inter, sans-serif" font-size="88" font-weight="800" fill="#111827">Winter Brew</text>
+    <text id="subline" x="400" y="320" text-anchor="middle" font-family="Inter, sans-serif" font-size="36" fill="#374151">Pop-up · Dec 12–24</text>
+    <text id="cta" x="400" y="860" text-anchor="middle" font-family="Inter, sans-serif" font-size="40" font-weight="700" fill="#e11d48">First cup free</text>
+  </g>
+</svg>
