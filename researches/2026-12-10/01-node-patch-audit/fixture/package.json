@@ -1,0 +1,6 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "engines": { "node": ">=22.12.0 || >=24.24.0" },
+  "volta": { "node": "26.15.0" }
+}
