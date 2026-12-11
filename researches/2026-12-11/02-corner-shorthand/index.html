@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chrome 160 — CSS corner 단축 속성 비교</title>
+<!--
+  Chrome 160(베타, 안정판 2027-01-05 예정)은 border-radius와 corner-shape를 한 줄로 쓰는
+  corner 단축 속성(corner, corner-top-left …, corner-top …)을 기본으로 켠다.
+  이 페이지는 ① 브라우저가 어떤 문법을 아는지 CSS.supports로 확인하고
+  ② 같은 모양을 "longhand 두 줄"과 "corner 한 줄"로 나란히 그려 비교하며
+  ③ 지원하지 않는 브라우저에서는 border-radius만 남는 점진적 향상을 보여 준다.
+
+  실행: npx serve researches/2026-12-11/02-corner-shorthand  (또는 파일을 브라우저로 바로 열기)
+  확인 못 한 것: 단축 속성의 값 순서(모양 먼저/반경 먼저 모두 허용되는지). 아래 "직접 입력"에서 바로 시험해 볼 수 있다.
+-->
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 2rem; max-width: 980px; }
+  h1 { font-size: 1.3rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1.25rem; margin-block: 1rem 2rem; }
+  figure { margin: 0; }
+  figcaption { font-size: .8rem; margin-top: .5rem; white-space: pre-wrap; font-family: ui-monospace, monospace; }
+  .box { height: 110px; background: linear-gradient(135deg, #5b8def, #9a6bff); border: 4px solid color-mix(in oklab, CanvasText 25%, transparent); }
+
+  /* 1) 기본: 어떤 브라우저에서도 둥근 모서리 */
+  .card { border-radius: 24px; }
+
+  /* 2) corner-shape(Chrome 139+) longhand 조합 */
+  @supports (corner-shape: squircle) {
+    .card.long { corner-shape: squircle; }
+    .tag.long { border-radius: 16px 0 0 16px; corner-left-shape: bevel; }
+    .ticket.long { border-radius: 18px; corner-shape: scoop; }
+  }
+
+  /* 3) Chrome 160 corner 단축 속성: 반경+모양 한 줄 */
+  @supports (corner: squircle 24px) {
+    .card.short { corner: squircle 24px; }
+    .tag.short { corner-top-left: bevel 16px; corner-bottom-left: bevel 16px; }
+    .ticket.short { corner: scoop 18px; }
+  }
+
+  .tag { border-radius: 16px 0 0 16px; }
+  .ticket { border-radius: 18px; }
+
+  table { border-collapse: collapse; font-size: .85rem; }
+  td, th { border: 1px solid color-mix(in oklab, CanvasText 25%, transparent); padding: .3rem .6rem; text-align: left; }
+  .yes { color: #1a9e4b; font-weight: 600; } .no { color: #c0392b; font-weight: 600; }
+  textarea { width: 100%; min-height: 3.5rem; font-family: ui-monospace, monospace; }
+  #play { height: 140px; width: 220px; background: linear-gradient(135deg, #2bb673, #1c7ed6); }
+</style>
+</head>
+<body>
+<h1>CSS <code>corner</code> 단축 속성 (Chrome 160)</h1>
+
+<h2>이 브라우저가 아는 문법</h2>
+<table id="support"><thead><tr><th>선언</th><th>지원</th></tr></thead><tbody></tbody></table>
+
+<h2>같은 모양, 두 가지 작성법</h2>
+<div class="grid">
+  <figure><div class="box card"></div><figcaption>기본(대체 스타일)
+border-radius: 24px</figcaption></figure>
+  <figure><div class="box card long"></div><figcaption>longhand 두 줄
+border-radius: 24px;
+corner-shape: squircle</figcaption></figure>
+  <figure><div class="box card short"></div><figcaption>Chrome 160 한 줄
+corner: squircle 24px</figcaption></figure>
+
+  <figure><div class="box tag long"></div><figcaption>왼쪽만 비스듬히 (longhand)
+border-radius: 16px 0 0 16px;
+corner-left-shape: bevel</figcaption></figure>
+  <figure><div class="box tag short"></div><figcaption>왼쪽만 비스듬히 (모서리별 단축)
+corner-top-left: bevel 16px;
+corner-bottom-left: bevel 16px</figcaption></figure>
+  <figure><div class="box ticket short"></div><figcaption>티켓 모양
+corner: scoop 18px</figcaption></figure>
+</div>
+
+<h2>직접 입력</h2>
+<p>아래 선언을 고치면 오른쪽 상자에 바로 적용되고, 브라우저가 받아들였는지 표시한다.</p>
+<textarea id="css">corner: superellipse(2.5) 32px;</textarea>
+<p id="verdict"></p>
+<div id="play"></div>
+
+<script>
+  // 1) 지원 표
+  const probes = [
+    ["border-radius", "24px"],
+    ["corner-shape", "squircle"],
+    ["corner-left-shape", "bevel"],
+    ["corner", "squircle 24px"],
+    ["corner", "24px squircle"],
+    ["corner-top-left", "bevel 16px"],
+    ["corner-top", "scoop 12px"],
+    ["corner-block-start", "notch 8px"],
+  ];
+  const tbody = document.querySelector("#support tbody");
+  for (const [prop, value] of probes) {
+    const ok = CSS.supports(prop, value);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><code>${prop}: ${value}</code></td><td class="${ok ? "yes" : "no"}">${ok ? "예" : "아니오"}</td>`;
+    tbody.append(tr);
+  }
+
+  // 2) 직접 입력: 선언 목록을 파싱해 지원 여부를 보고 적용
+  const box = document.getElementById("play");
+  const input = document.getElementById("css");
+  const verdict = document.getElementById("verdict");
+  function apply() {
+    box.removeAttribute("style");
+    const decls = input.value.split(";").map((d) => d.trim()).filter(Boolean);
+    const report = [];
+    for (const d of decls) {
+      const i = d.indexOf(":");
+      if (i < 0) { report.push(`✗ "${d}" — 콜론 없음`); continue; }
+      const prop = d.slice(0, i).trim();
+      const value = d.slice(i + 1).trim();
+      const ok = CSS.supports(prop, value);
+      if (ok) box.style.setProperty(prop, value);
+      report.push(`${ok ? "✓" : "✗"} ${prop}: ${value}`);
+    }
+    verdict.textContent = report.join("   ") || "선언 없음";
+  }
+  input.addEventListener("input", apply);
+  apply();
+</script>
+</body>
+</html>
