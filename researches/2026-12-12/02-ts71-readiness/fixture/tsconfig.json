@@ -1,0 +1,10 @@
+{
+  // 일부러 낡은 옵션을 섞은 샘플
+  "compilerOptions": {
+    "target": "es5",
+    "moduleResolution": "node",
+    "baseUrl": ".",
+    "plugins": [{ "name": "typescript-plugin-css-modules" }],
+  },
+  "include": ["src"]
+}
