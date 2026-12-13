@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CSS Wrapped 2026 — 점진적 향상으로 오늘 쓰기</title>
+<!--
+  Chrome의 CSS Wrapped 2026(12/8)에서 4가지를 골라 "지원하면 쓰고, 아니면 기존 방식"으로 짠 페이지.
+   1) contrast-color()  — Baseline(모든 최신 브라우저). 배경색만 정하면 글자색(검정/흰색)을 브라우저가 고른다
+   2) focusgroup        — HTML 속성. 툴바를 Tab 한 번 + 화살표로. 미지원이면 JS roving tabindex로 대체
+   3) Gap decorations   — Chrome/Edge 149+. grid 칸 사이 구분선을 border 꼼수 없이
+   4) text-fit          — Chrome 150+. 제목 글자 크기를 상자 너비에 맞춤. 정확한 값 문법은 미확인이라 후보를 탐지
+  실행: npx serve researches/2026-12-13/02-css-wrapped-progressive  (또는 파일을 바로 열기)
+-->
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 2rem; max-width: 900px; }
+  section { margin-block: 2rem; }
+  h2 { font-size: 1.05rem; margin-bottom: .5rem; }
+  code { font-size: .9em; }
+  .note { font-size: .85rem; opacity: .8; }
+
+  /* 1) contrast-color — 대체: 미리 계산한 --fg 값 */
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chip { padding: .4rem .8rem; border-radius: 999px; background: var(--bg); color: var(--fg, CanvasText); font-weight: 600; }
+  @supports (color: contrast-color(red)) {
+    .chip { color: contrast-color(var(--bg)); }
+  }
+
+  /* 2) focusgroup 툴바 */
+  [role="toolbar"] { display: inline-flex; gap: .25rem; padding: .25rem; border: 1px solid color-mix(in oklab, CanvasText 25%, transparent); border-radius: 8px; }
+  [role="toolbar"] button { padding: .35rem .7rem; }
+  [role="toolbar"] button:focus-visible { outline: 3px solid #1c7ed6; outline-offset: 2px; }
+
+  /* 3) Gap decorations — 대체: 칸마다 border */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem 2rem; }
+  .stats > div { padding: .5rem; }
+  .stats > div:not(:nth-child(3n)) { border-right: 1px solid color-mix(in oklab, CanvasText 30%, transparent); }
+  @supports (column-rule-width: 1px) and (row-rule: 1px solid red) {
+    .stats { column-rule: 1px solid color-mix(in oklab, CanvasText 30%, transparent); row-rule: 1px dashed color-mix(in oklab, CanvasText 20%, transparent); }
+    .stats > div:not(:nth-child(3n)) { border-right: 0; }
+  }
+
+  /* 4) text-fit — 대체: clamp()로 대략 맞춤. 지원 시 JS가 data-fit에 찾은 값을 넣는다 */
+  .hero { width: min(100%, 520px); border: 1px dashed color-mix(in oklab, CanvasText 30%, transparent); padding: .5rem; }
+  .hero h1 { margin: 0; font-size: clamp(1.5rem, 7vw, 3rem); white-space: nowrap; overflow: hidden; }
+
+  table { border-collapse: collapse; font-size: .85rem; }
+  td, th { border: 1px solid color-mix(in oklab, CanvasText 25%, transparent); padding: .25rem .5rem; text-align: left; }
+  .yes { color: #1a9e4b; font-weight: 600; } .no { color: #c0392b; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1 style="font-size:1.3rem">CSS Wrapped 2026 — 점진적 향상으로 오늘 쓰기</h1>
+
+<section>
+  <h2>이 브라우저의 지원 상태</h2>
+  <table id="support"><thead><tr><th>기능</th><th>탐지 방법</th><th>지원</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section>
+  <h2>1) contrast-color() — 테마 색이 바뀌어도 읽히는 라벨</h2>
+  <div class="chips">
+    <span class="chip" style="--bg:#ffd43b; --fg:#000">노랑</span>
+    <span class="chip" style="--bg:#1c7ed6; --fg:#000">파랑</span>
+    <span class="chip" style="--bg:#2b8a3e; --fg:#000">초록</span>
+    <span class="chip" style="--bg:#f1f3f5; --fg:#000">회색</span>
+    <span class="chip" id="userChip" style="--bg:#e64980; --fg:#000">사용자 색</span>
+    <input type="color" id="picker" value="#e64980" aria-label="사용자 색 고르기" />
+  </div>
+  <p class="note">대체 경로에서는 <code>--fg</code>를 미리 정해 둬야 한다. 사용자 색은 JS가 같은 WCAG 2 대비 공식으로 계산해 넣는다. 주의: 이 공식은 중간 밝기의 파랑·초록·분홍에도 검정을 고른다(흰색이 눈으로는 더 잘 읽혀도). 브랜드 색에서 결과가 마음에 들지 않으면 <code>--fg</code>를 직접 지정하자.</p>
+</section>
+
+<section>
+  <h2>2) focusgroup — Tab 한 번, 화살표로 이동</h2>
+  <div role="toolbar" aria-label="서식" focusgroup="toolbar" id="tb">
+    <button type="button">굵게</button><button type="button">기울임</button><button type="button">밑줄</button><button type="button">링크</button>
+  </div>
+  <p class="note" id="fgNote"></p>
+</section>
+
+<section>
+  <h2>3) Gap decorations — 칸 사이 구분선</h2>
+  <div class="stats">
+    <div><b>142</b><br>통과</div><div><b>1</b><br>실패</div><div><b>4m</b><br>소요</div>
+    <div><b>98%</b><br>커버리지</div><div><b>3</b><br>경고</div><div><b>0</b><br>보안</div>
+  </div>
+</section>
+
+<section>
+  <h2>4) text-fit — 제목을 상자 너비에 맞추기</h2>
+  <div class="hero"><h1 id="hero">AI Web Dev Briefing</h1></div>
+  <p class="note" id="fitNote"></p>
+</section>
+
+<script>
+  const rows = [];
+  const add = (name, how, ok) => rows.push([name, how, ok]);
+
+  // 1) contrast-color
+  const hasContrast = CSS.supports("color", "contrast-color(red)");
+  add("contrast-color()", 'CSS.supports("color", "contrast-color(red)")', hasContrast);
+
+  // WCAG 2 대비로 검정/흰색 고르기 (대체 경로)
+  const lum = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const pickFg = (hex) => { const L = lum(hex); return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? "#fff" : "#000"; };
+  const chip = document.getElementById("userChip");
+  document.getElementById("picker").addEventListener("input", (e) => {
+    chip.style.setProperty("--bg", e.target.value);
+    chip.style.setProperty("--fg", pickFg(e.target.value));
+  });
+
+  // 2) focusgroup
+  const hasFocusgroup = "focusGroup" in HTMLElement.prototype;
+  add("focusgroup", '"focusGroup" in HTMLElement.prototype', hasFocusgroup);
+  const tb = document.getElementById("tb");
+  if (!hasFocusgroup) {
+    // 대체: roving tabindex — 하나만 tabindex=0, 화살표로 이동, 마지막 위치 기억
+    const items = [...tb.querySelectorAll("button")];
+    let current = 0;
+    const focusAt = (i) => { items[current].tabIndex = -1; current = (i + items.length) % items.length; items[current].tabIndex = 0; items[current].focus(); };
+    items.forEach((b, i) => { b.tabIndex = i === 0 ? 0 : -1; b.addEventListener("focus", () => { items[current].tabIndex = -1; current = i; b.tabIndex = 0; }); });
+    tb.addEventListener("keydown", (e) => {
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (k) { e.preventDefault(); focusAt(current + k); }
+      if (e.key === "Home") { e.preventDefault(); focusAt(0); }
+      if (e.key === "End") { e.preventDefault(); focusAt(items.length - 1); }
+    });
+    document.getElementById("fgNote").textContent = "focusgroup 미지원 → JS roving tabindex로 같은 동작을 흉내 냄";
+  } else {
+    document.getElementById("fgNote").textContent = "focusgroup 지원 → 브라우저가 Tab 정지점·화살표 이동·위치 기억을 처리";
+  }
+
+  // 3) Gap decorations
+  const hasGapRule = CSS.supports("row-rule", "1px solid red");
+  add("Gap decorations (row-rule)", 'CSS.supports("row-rule", "1px solid red")', hasGapRule);
+
+  // 4) text-fit — 값 문법을 확인하지 못해 후보를 차례로 시험
+  const fitCandidates = ["grow", "shrink", "fit", "auto", "grow per-line"];
+  const fitValue = fitCandidates.find((v) => CSS.supports("text-fit", v));
+  add("text-fit", `CSS.supports("text-fit", …) 후보: ${fitCandidates.join(" | ")}`, !!fitValue);
+  const hero = document.getElementById("hero");
+  if (fitValue) {
+    hero.style.setProperty("text-fit", fitValue);
+    document.getElementById("fitNote").textContent = `text-fit: ${fitValue} 적용`;
+  } else {
+    document.getElementById("fitNote").textContent = "text-fit 미지원 → clamp() 대체 스타일 사용";
+  }
+
+  const tbody = document.querySelector("#support tbody");
+  for (const [n, h, ok] of rows) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${n}</td><td><code>${h}</code></td><td class="${ok ? "yes" : "no"}">${ok ? "예" : "아니오"}</td>`;
+    tbody.append(tr);
+  }
+</script>
+</body>
+</html>
