@@ -1,0 +1,46 @@
+/*
+ * 여러 페이지(MPA) 사이 view transition — Firefox 162(12/8)로 Chrome·Safari·Firefox 모두 지원.
+ * 1) 두 페이지 모두 @view-transition { navigation: auto } 를 가져야 같은 출처 이동에서 전환이 일어난다.
+ * 2) 같은 view-transition-name 을 가진 요소끼리 위치·크기가 이어지듯 움직인다(목록 카드 → 상세 머리).
+ * 3) vt.js 가 이동 방향(앞/뒤)을 view transition type 으로 붙여, 방향별로 다른 애니메이션을 쓴다.
+ * 4) 모션 줄이기 설정이면 전환을 끈다.
+ */
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; }
+header.site { padding: .8rem 1.5rem; border-bottom: 1px solid color-mix(in oklab, CanvasText 15%, transparent); view-transition-name: site-header; }
+header.site a { margin-right: 1rem; }
+main { padding: 1.5rem; max-width: 760px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+.card { display: block; padding: 1rem; border-radius: 12px; color: white; text-decoration: none; min-height: 90px; }
+.card h2 { margin: 0; font-size: 1.1rem; }
+.hero { padding: 2rem 1.5rem; border-radius: 16px; color: white; }
+.hero h1 { margin: 0; }
+.c-async { background: #5b5bd6; } .c-astra { background: #0b7285; } .c-css { background: #c2255c; }
+/* 목록 카드와 상세 머리에 같은 이름 → 이어지는 모핑 */
+.card.c-async, .hero.c-async { view-transition-name: topic-async; }
+.card.c-astra, .hero.c-astra { view-transition-name: topic-astra; }
+.card.c-css,   .hero.c-css   { view-transition-name: topic-css; }
+
+/* 방향별 본문 전환: types 는 vt.js 가 pageswap/pagereveal 에서 붙인다 */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+html:active-view-transition-type(forward) {
+  &::view-transition-old(root) { animation: slide-out-left .28s ease both; }
+  &::view-transition-new(root) { animation: slide-in-right .28s ease both; }
+}
+html:active-view-transition-type(back) {
+  &::view-transition-old(root) { animation: slide-out-right .28s ease both; }
+  &::view-transition-new(root) { animation: slide-in-left .28s ease both; }
+}
+@keyframes slide-out-left  { to   { transform: translateX(-30px); opacity: 0; } }
+@keyframes slide-in-right  { from { transform: translateX(30px);  opacity: 0; } }
+@keyframes slide-out-right { to   { transform: translateX(30px);  opacity: 0; } }
+@keyframes slide-in-left   { from { transform: translateX(-30px); opacity: 0; } }
+
+#vt-status { position: fixed; bottom: .5rem; right: .75rem; font: 12px ui-monospace, monospace; opacity: .7; }
