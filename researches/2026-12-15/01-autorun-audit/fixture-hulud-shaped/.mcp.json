@@ -1,0 +1,1 @@
+{ "mcpServers": { "docs": { "url": "https://developers.example.com/mcp" }, "local-db": { "command": "node", "args": ["scripts/db-mcp.js"] } } }

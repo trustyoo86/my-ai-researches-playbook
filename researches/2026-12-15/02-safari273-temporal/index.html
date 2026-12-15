@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Safari 27.3 — Temporal 회의 시간 플래너 + popover="hint" + closedby</title>
+<!--
+  Safari 27.3(2026-12-14 정식)에 들어온 것 중 세 가지를 한 페이지에서:
+   1) Temporal — 시간대가 다른 팀원의 회의 시간을 Date 없이 계산 (미지원 브라우저는 Intl 기반 대체)
+   2) popover="hint" — 마우스를 올리면 뜨는 도움말. 이미 열린 auto 팝오버(메뉴)를 닫지 않는다
+   3) <dialog closedby="any"> — 바깥 클릭·Esc로 닫히는 대화상자를 JS 없이
+  실행: npx serve researches/2026-12-15/02-safari273-temporal  (또는 파일을 바로 열기)
+-->
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 2rem; max-width: 880px; }
+  table { border-collapse: collapse; font-size: .9rem; margin-block: .75rem; }
+  td, th { border: 1px solid color-mix(in oklab, CanvasText 25%, transparent); padding: .3rem .6rem; text-align: left; }
+  .bad { background: color-mix(in oklab, #e03131 18%, transparent); }
+  .ok { background: color-mix(in oklab, #2f9e44 18%, transparent); }
+  .note { font-size: .85rem; opacity: .8; }
+  [popover="hint"] { margin: 0; padding: .4rem .6rem; font-size: .8rem; border-radius: 6px; position-area: bottom; }
+  .yes { color: #2f9e44; font-weight: 600; } .no { color: #e03131; font-weight: 600; }
+  dialog { border-radius: 12px; max-width: 420px; }
+</style>
+</head>
+<body>
+<h1 style="font-size:1.3rem">Safari 27.3 — Temporal · popover="hint" · closedby</h1>
+
+<table id="support"><thead><tr><th>기능</th><th>탐지</th><th>지원</th></tr></thead><tbody></tbody></table>
+
+<h2 style="font-size:1.05rem">1) 회의 시간 플래너 (Temporal)</h2>
+<p>
+  <label>서울 기준 날짜·시각 <input type="datetime-local" id="when" /></label>
+  <button id="help" popovertarget="helpTip" popovertargetaction="toggle">?</button>
+  <span id="helpTip" popover="hint">서울 시각을 기준으로, 업무 시간(09–18시) 밖인 팀원을 빨갛게 표시한다. 서머타임 경계도 Temporal이 계산한다.</span>
+</p>
+<table id="plan"><thead><tr><th>팀원</th><th>시간대</th><th>현지 시각</th><th>업무 시간?</th></tr></thead><tbody></tbody></table>
+<p class="note" id="engine"></p>
+
+<h2 style="font-size:1.05rem">2) 바깥 클릭으로 닫히는 대화상자 (closedby="any")</h2>
+<button id="openDlg">회의 초대 미리보기</button>
+<dialog id="dlg" closedby="any">
+  <p id="invite"></p>
+  <form method="dialog"><button>닫기</button></form>
+  <p class="note">closedby="any" 지원 브라우저: 바깥 클릭·Esc로 닫힘. 미지원: 아래 대체 스크립트가 바깥 클릭을 처리.</p>
+</dialog>
+
+<script>
+  const TEAM = [
+    { name: "Ian (서울)", tz: "Asia/Seoul" },
+    { name: "Mia (샌프란시스코)", tz: "America/Los_Angeles" },
+    { name: "Jonas (베를린)", tz: "Europe/Berlin" },
+    { name: "Priya (벵갈루루)", tz: "Asia/Kolkata" },
+  ];
+  const hasTemporal = typeof globalThis.Temporal !== "undefined";
+  const hasHint = (() => { try { const s = document.createElement("span"); s.popover = "hint"; return s.popover === "hint"; } catch { return false; } })();
+  const hasClosedby = "closedBy" in HTMLDialogElement.prototype;
+  const rows = [
+    ["Temporal", 'typeof Temporal !== "undefined"', hasTemporal],
+    ['popover="hint"', 'el.popover = "hint" 후 값 확인', hasHint],
+    ["dialog closedby", '"closedBy" in HTMLDialogElement.prototype', hasClosedby],
+  ];
+  document.querySelector("#support tbody").innerHTML = rows.map(([n, h, ok]) => `<tr><td>${n}</td><td><code>${h}</code></td><td class="${ok ? "yes" : "no"}">${ok ? "예" : "아니오"}</td></tr>`).join("");
+
+  // --- 시간 계산: Temporal 우선, 없으면 Intl로 같은 결과를 흉내 ---
+  function localTimes(seoulLocal /* "YYYY-MM-DDTHH:mm" */) {
+    if (hasTemporal) {
+      const zdt = Temporal.PlainDateTime.from(seoulLocal).toZonedDateTime("Asia/Seoul");
+      return TEAM.map((m) => {
+        const t = zdt.withTimeZone(m.tz);
+        return { ...m, text: `${t.toPlainDate()} ${String(t.hour).padStart(2, "0")}:${String(t.minute).padStart(2, "0")} (UTC${t.offset})`, hour: t.hour, day: t.dayOfWeek };
+      });
+    }
+    // 대체: 서울은 서머타임이 없어 +09:00 고정 → UTC 순간을 만들고 Intl로 각 시간대 표시
+    const instant = new Date(`${seoulLocal}:00+09:00`);
+    return TEAM.map((m) => {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: m.tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23", timeZoneName: "shortOffset" }).formatToParts(instant).map((p) => [p.type, p.value]));
+      const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday) + 1;
+      return { ...m, text: `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute} (${parts.timeZoneName})`, hour: Number(parts.hour), day };
+    });
+  }
+
+  const input = document.getElementById("when");
+  const tbody = document.querySelector("#plan tbody");
+  function render() {
+    const rows = localTimes(input.value);
+    tbody.innerHTML = rows.map((r) => {
+      const ok = r.day <= 5 && r.hour >= 9 && r.hour < 18;
+      return `<tr class="${ok ? "ok" : "bad"}"><td>${r.name}</td><td>${r.tz}</td><td>${r.text}</td><td>${ok ? "예" : "아니오"}</td></tr>`;
+    }).join("");
+    document.getElementById("engine").textContent = hasTemporal ? "Temporal로 계산함" : "Temporal 미지원 → Intl.DateTimeFormat 대체 경로로 계산함";
+    document.getElementById("invite").textContent = "초대: " + rows.map((r) => `${r.name.split(" ")[0]} ${r.text.split(" ")[1]}`).join(" · ");
+  }
+  // 기본값: 다음 주 화요일 17:00 (서울) — 베를린 오전, 샌프란시스코 밤
+  input.value = (() => {
+    if (hasTemporal) {
+      const today = Temporal.Now.plainDateISO("Asia/Seoul");
+      const tue = today.add({ days: ((2 - today.dayOfWeek + 7) % 7) || 7 });
+      return `${tue}T17:00`;
+    }
+    const d = new Date(); d.setDate(d.getDate() + (((2 - d.getDay() + 7) % 7) || 7));
+    return `${d.toISOString().slice(0, 10)}T17:00`;
+  })();
+  input.addEventListener("input", render);
+  render();
+
+  // --- popover="hint" 미지원: hover 대신 클릭 토글(popovertarget)만 남는다. 그것으로 충분 ---
+
+  // --- dialog closedby 대체 ---
+  const dlg = document.getElementById("dlg");
+  document.getElementById("openDlg").addEventListener("click", () => dlg.showModal());
+  if (!hasClosedby) {
+    dlg.addEventListener("click", (e) => {
+      const r = dlg.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside) dlg.close();
+    });
+  }
+</script>
+</body>
+</html>

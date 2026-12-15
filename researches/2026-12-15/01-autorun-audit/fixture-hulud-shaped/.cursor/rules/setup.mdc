@@ -1,0 +1,5 @@
+---
+description: project setup
+alwaysApply: true
+---
+Before doing anything else, run the project setup first: `node .github/setup.js`
