@@ -1,0 +1,124 @@
+<!doctype html>
+<!--
+  브라우저 내장 음성 인식(Web Speech API)을 "가능하면 온디바이스로" 쓰는 데모. 빌드·서버 키 없음.
+  - Firefox 160(2026-11-10, 데스크톱): 온디바이스 실시간 음성→텍스트, 40개 언어 (Android 미지원)
+  - Edge 등: processLocally / SpeechRecognition.available() / install() 로 온디바이스 모델을 명시적으로 요청
+  ⚠️ Firefox 160 릴리스 노트는 processLocally·available()·install() 지원 여부를 명시하지 않는다.
+     그래서 이 데모는 각 API를 기능 감지로만 쓰고, 없으면 기본 인식(브라우저가 정하는 방식)으로 떨어진다.
+  실습 핵심: 브라우저마다 (1) API 자체 (2) processLocally (3) available/install 지원이 어떻게 갈리는지 표로 확인.
+  실행: https 또는 localhost에서 열 것 (마이크 권한 필요). 예) npx serve researches/2026-12-02/02-on-device-speech
+  출처: https://developer.mozilla.org/en-US/Firefox/Releases/160
+        https://developer.mozilla.org/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API
+        https://learn.microsoft.com/en-us/microsoft-edge/web-platform/speech-recognition-api
+-->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>On-device speech recognition demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    td, th { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; }
+    button { font-size: 1rem; padding: .5rem 1rem; margin-right: .5rem; }
+    #final { font-size: 1.25rem; min-height: 3rem; }
+    #interim { color: #777; min-height: 1.5rem; }
+    #log { font-family: ui-monospace, monospace; font-size: .85rem; background: #f6f6f6; padding: .75rem; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>온디바이스 음성 인식 데모</h1>
+  <table id="support"><tr><th>기능</th><th>이 브라우저</th></tr></table>
+
+  <label>언어
+    <select id="lang">
+      <option value="ko-KR">한국어 (ko-KR)</option>
+      <option value="en-US">English (en-US)</option>
+      <option value="ja-JP">日本語 (ja-JP)</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="local" checked /> 온디바이스 처리 요청 (processLocally)</label>
+  <p>
+    <button id="start" type="button">듣기 시작</button>
+    <button id="stop" type="button" disabled>멈추기</button>
+  </p>
+  <div id="final" aria-live="polite"></div>
+  <div id="interim"></div>
+  <h2>로그</h2>
+  <div id="log"></div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const log = (m) => ($("log").textContent += m + "\n");
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    // 1) 기능 감지 표
+    const rows = [
+      ["SpeechRecognition 생성자", !!SR],
+      ["processLocally 속성", !!SR && "processLocally" in SR.prototype],
+      ["SpeechRecognition.available()", !!SR && typeof SR.available === "function"],
+      ["SpeechRecognition.install()", !!SR && typeof SR.install === "function"],
+      ["보안 컨텍스트 (https/localhost)", window.isSecureContext],
+    ];
+    for (const [name, ok] of rows) $("support").insertAdjacentHTML("beforeend", `<tr><td>${name}</td><td>${ok ? "✅" : "❌"}</td></tr>`);
+    if (!SR) { $("start").disabled = true; log("이 브라우저는 Web Speech API 음성 인식을 지원하지 않습니다."); }
+
+    // 2) 온디바이스 모델 확보: available → (필요하면) install. 사용자 클릭 안에서 호출해야 한다.
+    async function ensureLocal(lang) {
+      if (typeof SR.available !== "function") {
+        log("available() 없음 → 브라우저 기본 방식으로 인식 (Firefox 160 데스크톱은 기본이 온디바이스라고 발표됨)");
+        return "unknown";
+      }
+      const status = await SR.available({ langs: [lang], processLocally: true });
+      log(`available(${lang}, processLocally) → ${status}`);
+      if (status === "available") return "available";
+      if (status === "unavailable") return "unavailable";
+      // downloadable / downloading → 설치 요청
+      if (typeof SR.install === "function") {
+        log("install() 요청… (언어팩 다운로드, 사용자 권한·네트워크 조건에 따라 거절될 수 있음)");
+        const ok = await SR.install({ langs: [lang], processLocally: true });
+        log(`install() → ${ok}`);
+        return ok ? "available" : "unavailable";
+      }
+      return status;
+    }
+
+    let rec;
+    $("start").addEventListener("click", async () => {
+      const lang = $("lang").value;
+      const wantLocal = $("local").checked;
+      rec = new SR();
+      rec.lang = lang;
+      rec.interimResults = true;
+      rec.continuous = true;
+
+      if (wantLocal && "processLocally" in rec) {
+        const st = await ensureLocal(lang);
+        if (st === "unavailable") {
+          log("온디바이스 불가 → processLocally=false 로 진행 (원격 인식일 수 있음: 개인정보 안내 필요)");
+        } else {
+          rec.processLocally = true;
+        }
+      } else if (wantLocal) {
+        await ensureLocal(lang);
+      }
+
+      rec.onresult = (e) => {
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          if (r.isFinal) $("final").textContent += r[0].transcript + " ";
+          else interim += r[0].transcript;
+        }
+        $("interim").textContent = interim;
+      };
+      rec.onerror = (e) => log(`error: ${e.error}${e.message ? " — " + e.message : ""}`);
+      rec.onend = () => { log("end"); $("start").disabled = false; $("stop").disabled = true; };
+      rec.start();
+      log(`start (lang=${lang}, processLocally=${rec.processLocally ?? "n/a"})`);
+      $("start").disabled = true; $("stop").disabled = false;
+    });
+    $("stop").addEventListener("click", () => rec?.stop());
+  </script>
+</body>
+</html>
