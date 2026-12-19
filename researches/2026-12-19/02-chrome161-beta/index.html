@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chrome 161 Beta — color-mix 여러 색 · line-clamp · shadowRoots view transition</title>
+<!--
+  Chrome 161 Beta(안정판 예정 2027-01-19) 기능 3가지를 지원 여부 감지 + 대체 경로와 함께 보여 준다.
+  1) color-mix()에 색을 여러 개: color-mix(in oklch, red, green 20%, blue)
+  2) 표준 line-clamp 속성 (-webkit-line-clamp 대체)
+  3) startViewTransition({ shadowRoots: [...] }) — 섀도 DOM 안의 view-transition-name 요소도 전환에 참여
+  아무 브라우저에서 열어도 동작하고, 미지원이면 대체 경로가 쓰인다.
+  실행: 파일을 브라우저로 열거나 `npx serve researches/2026-12-19/02-chrome161-beta`
+-->
+<style>
+  :root { --brand: #2563eb; --accent: #e11d48; --warm: #f59e0b; font-family: system-ui, sans-serif; }
+  body { max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  section { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; margin-block: 1rem; }
+  code { background: #f4f4f5; padding: 0 .25em; border-radius: 4px; }
+  .support { font-size: .85rem; }
+  .yes { color: #15803d; } .no { color: #b45309; }
+
+  /* 1) 여러 색 color-mix — 대체: 중첩 color-mix(두 색씩) */
+  .swatches { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .swatch { width: 120px; height: 64px; border-radius: 8px; display: grid; place-items: end start; padding: .25rem .4rem; color: #fff; font-size: .75rem; text-shadow: 0 1px 2px #0008; }
+  .s-brand { background: var(--brand); } .s-accent { background: var(--accent); } .s-warm { background: var(--warm); }
+  /* 중첩 버전: (brand 50% + accent 50%) 를 먼저 섞고, 그 결과 2/3 + warm 1/3 → 세 색 균등 */
+  .s-mix { background: color-mix(in oklch, color-mix(in oklch, var(--brand), var(--accent)) 66.67%, var(--warm)); }
+  @supports (color: color-mix(in oklch, red, green, blue)) {
+    .s-mix { background: color-mix(in oklch, var(--brand), var(--accent), var(--warm)); }
+  }
+
+  /* 2) line-clamp — 대체: -webkit-box 방식 */
+  .card p { margin: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  @supports (line-clamp: 3) {
+    .card p { display: block; -webkit-line-clamp: unset; line-clamp: 3; }
+  }
+</style>
+</head>
+<body>
+<h1>Chrome 161 Beta 미리 보기</h1>
+<p class="support" id="support"></p>
+
+<section>
+  <h2>1. <code>color-mix()</code>에 색 여러 개</h2>
+  <div class="swatches">
+    <div class="swatch s-brand">brand</div>
+    <div class="swatch s-accent">accent</div>
+    <div class="swatch s-warm">warm</div>
+    <div class="swatch s-mix" id="mix">세 색 균등 섞기</div>
+  </div>
+  <p>지원 브라우저는 <code>color-mix(in oklch, var(--brand), var(--accent), var(--warm))</code> 한 줄을 쓴다. 미지원이면 중첩 <code>color-mix()</code>로 같은 비율을 만든다(66.67%는 "앞의 두 색이 2/3"이라는 뜻).</p>
+</section>
+
+<section class="card">
+  <h2>2. 표준 <code>line-clamp</code></h2>
+  <p>Chrome 161은 접두사 없는 line-clamp를 지원한다. 긴 상품 설명이나 리뷰 미리보기를 지정한 줄 수까지만 보여 주고 마지막 줄에 말줄임표를 붙인다. 지금까지는 display: -webkit-box와 -webkit-box-orient, -webkit-line-clamp 세 줄을 같이 써야 했고, display를 바꿔야 해서 grid·flex 안에서 레이아웃이 꼬이곤 했다. 표준 속성은 display를 바꾸지 않아도 된다. 이 문단은 일부러 길게 써서 세 줄 뒤가 잘리는지 확인할 수 있게 했다. 잘리지 않으면 대체 경로도 동작하지 않는 아주 오래된 브라우저다.</p>
+</section>
+
+<section>
+  <h2>3. 섀도 DOM 안 요소까지 view transition</h2>
+  <product-tile id="tile"></product-tile>
+  <button id="toggle">크기 바꾸기</button>
+  <p>컴포넌트 안의 이미지에 <code>view-transition-name</code>을 줘도, 예전에는 문서 전환이 섀도 루트 안을 찾지 않았다. Chrome 161은 <code>startViewTransition({ update, shadowRoots: [root] })</code>로 그 안까지 찾는다. 미지원이면 옵션 없이 전환하거나(이미지는 전체 페이드에 묻힘), View Transition 자체가 없으면 바로 바꾼다.</p>
+</section>
+
+<script>
+  // 지원 여부 표시
+  const sup = {
+    colorMixN: CSS.supports("color", "color-mix(in oklch, red, green, blue)"),
+    lineClamp: CSS.supports("line-clamp", "3"),
+    vt: typeof document.startViewTransition === "function",
+  };
+  document.getElementById("support").innerHTML = Object.entries({
+    "color-mix 여러 색": sup.colorMixN, "line-clamp": sup.lineClamp, "View Transitions": sup.vt,
+  }).map(([k, v]) => `<span class="${v ? "yes" : "no"}">${v ? "✔" : "✕(대체 경로)"} ${k}</span>`).join(" · ");
+
+  // 섀도 DOM 컴포넌트
+  class ProductTile extends HTMLElement {
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = `
+        <style>
+          .tile { display: flex; gap: .75rem; align-items: center; }
+          .img { view-transition-name: product-img; width: 64px; height: 64px; border-radius: 12px;
+                 background: linear-gradient(135deg, #2563eb, #e11d48); transition: none; }
+          :host([big]) .img { width: 160px; height: 160px; }
+        </style>
+        <div class="tile"><div class="img"></div><strong>겨울 머그컵</strong></div>`;
+    }
+  }
+  customElements.define("product-tile", ProductTile);
+
+  const tile = document.getElementById("tile");
+  const update = () => tile.toggleAttribute("big");
+  let shadowOptionWorks = null; // 처음 호출 때 판별
+
+  document.getElementById("toggle").addEventListener("click", () => {
+    if (!sup.vt) return update();
+    try {
+      // 모르는 옵션 키는 무시될 수 있으므로, 실제 참여 여부는 ::view-transition-group(product-img) 존재로만 확인 가능하다.
+      document.startViewTransition({ update, shadowRoots: [tile.shadowRoot] });
+      if (shadowOptionWorks === null) shadowOptionWorks = "options-accepted";
+    } catch {
+      // 옵션 객체 자체를 모르는 구버전: 콜백 형태로 전환
+      document.startViewTransition(update);
+      shadowOptionWorks = "callback-only";
+    }
+  });
+</script>
+</body>
+</html>
