@@ -1,0 +1,15 @@
+{"session": "a", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/light", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "rated"}}}}
+{"session": "a", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/light", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "pin"}}}}
+{"session": "a", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/light", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "pin"}}}}
+{"session": "a", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/frontier", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "rated", "escalation": "moved"}}}}
+{"session": "a", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/frontier", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "pin"}}}}
+{"session": "b", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/standard", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "rated"}}}}
+{"session": "b", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/standard", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "rated", "escalation": "kept"}}}}
+{"session": "b", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/standard", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "pin"}}}}
+{"session": "c", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/standard", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "timeout"}}}}
+{"session": "c", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/standard", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "pin"}}}}
+{"session": "d", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/light", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "rated"}}}}
+{"session": "d", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/standard", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "rated", "switch": "up", "userChoice": "requested"}}}}
+{"session": "d", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/standard", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "pin"}}}}
+{"session": "e", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/standard", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "failed"}}}}
+{"session": "f", "gateway": {"routing": {"originalModelId": "vercel/auto", "canonicalSlug": "example/light", "finalProvider": "example"}, "router": {"slug": "auto", "decision": {"outcome": "rated"}}}}
