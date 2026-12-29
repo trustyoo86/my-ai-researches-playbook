@@ -1,0 +1,8 @@
+{
+  "name": "agent-outcome-demo",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx outcome.ts" },
+  "dependencies": { "openai": "^7.82.1" },
+  "devDependencies": { "tsx": "^4.23.18" }
+}
