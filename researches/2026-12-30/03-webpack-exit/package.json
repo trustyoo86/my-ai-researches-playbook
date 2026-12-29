@@ -1,0 +1,17 @@
+{
+  "name": "webpack-exit-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "scan": "tsx scan.ts",
+    "compare": "tsx compare.ts"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.18"
+  }
+}
