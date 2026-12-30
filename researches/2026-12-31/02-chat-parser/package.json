@@ -1,0 +1,8 @@
+{
+  "name": "chat-parser-demo",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx parse.ts" },
+  "dependencies": { "@huggingface/transformers": "^4.4.0" },
+  "devDependencies": { "tsx": "^4.23.18" }
+}
