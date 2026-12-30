@@ -1,0 +1,8 @@
+{
+  "name": "hono5-upgrade-demo",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx compare.ts" },
+  "dependencies": { "hono4": "npm:hono@^4.13.28", "hono5": "npm:hono@^5.0.7" },
+  "devDependencies": { "tsx": "^4.23.18" }
+}
