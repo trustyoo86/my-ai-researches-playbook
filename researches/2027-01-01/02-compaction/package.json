@@ -1,0 +1,8 @@
+{
+  "name": "compaction-demo",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx compact.ts" },
+  "dependencies": { "ai": "^7.1.23", "zod": "^4.0.0" },
+  "devDependencies": { "tsx": "^4.23.18" }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "live-transcription-demo",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx demo.ts" },
+  "dependencies": { "@tanstack/ai": "^1.17.0", "@tanstack/ai-openai": "^1.6.0", "ws": "^8.18.0" },
+  "devDependencies": { "@types/ws": "^8.5.12", "tsx": "^4.23.18" }
+}
