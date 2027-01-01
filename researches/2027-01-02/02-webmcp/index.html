@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <title>WebMCP 쇼핑 데모</title>
+  <h1>책방</h1>
+  <p>장바구니: <output id="cart">0</output>권</p>
+  <dialog id="confirm">
+    <p id="message"></p>
+    <form method="dialog"><button value="no">취소</button> <button value="yes" id="yes">주문하기</button></form>
+  </dialog>
+  <script type="module">
+    // Chrome 150~151은 두 이름이 함께 있었고 152부터 document.modelContext만 있다.
+    const context = document.modelContext ?? navigator.modelContext;
+    const cart = [];
+
+    // 브라우저는 inputSchema로 입력을 검사해 주지 않는다. 폼 입력처럼 직접 확인한다.
+    function parseAdd(input) {
+      const { bookId, count } = input ?? {};
+      if (typeof bookId !== "string" || !/^b_\d+$/.test(bookId)) throw new TypeError("bookId는 b_숫자 모양이어야 합니다");
+      if (!Number.isInteger(count) || count < 1 || count > 10) throw new TypeError("count는 1~10 정수여야 합니다");
+      return { bookId, count };
+    }
+
+    function askUser(text, signal) {
+      const dialog = document.querySelector("#confirm");
+      document.querySelector("#message").textContent = text;
+      dialog.returnValue = "no";
+      dialog.showModal();
+      return new Promise((resolve, reject) => {
+        dialog.addEventListener("close", () => resolve(dialog.returnValue === "yes"), { once: true });
+        signal?.addEventListener("abort", () => { reject(signal.reason); dialog.close("no"); }, { once: true });
+      });
+    }
+
+    const addSchema = {
+      type: "object",
+      properties: { bookId: { type: "string" }, count: { type: "integer", minimum: 1, maximum: 10 } },
+      required: ["bookId", "count"],
+    };
+
+    /** 화면 하나에서 쓰는 도구를 등록한다. 돌려준 함수를 부르면 모두 사라진다. */
+    async function registerCartTools() {
+      const page = new AbortController();
+      const options = { signal: page.signal };
+      await Promise.all([
+        context.registerTool({
+          name: "add_to_cart",
+          description: "책을 장바구니에 담는다",
+          inputSchema: addSchema,
+          execute: async (input) => {
+            let item;
+            try {
+              item = parseAdd(input);
+            } catch (error) {
+              // 예외로 던지면 에이전트는 "Tool execution failed."만 본다. 이유를 값으로 돌려준다.
+              return { ok: false, error: error.message };
+            }
+            const { bookId, count } = item;
+            cart.push({ bookId, count });
+            document.querySelector("#cart").value = cart.reduce((sum, item) => sum + item.count, 0);
+            return { ok: true, items: cart.length };
+          },
+        }, options),
+        context.registerTool({
+          name: "checkout",
+          description: "장바구니를 주문한다. 사용자가 화면에서 확인해야 끝난다.",
+          inputSchema: { type: "object", properties: {} },
+          annotations: { consequentialHint: true },
+          // 힌트는 에이전트가 무시할 수 있으므로 확인 창은 페이지가 직접 띄운다.
+          execute: async (_input, { signal }) =>
+            (await askUser(`${cart.length}종류를 주문할까요?`, signal)) ? { ordered: true } : { ordered: false, reason: "사용자가 취소함" },
+        }, options),
+        // 비교용: 잘못된 입력에 예외를 던지는 도구
+        context.registerTool({
+          name: "add_throwing",
+          description: "예외를 던지는 예시",
+          inputSchema: addSchema,
+          execute: async (input) => parseAdd(input),
+        }, options),
+        // 비교용: 스키마만 믿고 검사하지 않는 도구
+        context.registerTool({
+          name: "add_unchecked",
+          description: "검사 없는 예시",
+          inputSchema: addSchema,
+          execute: async (input) => ({ received: input }),
+        }, options),
+      ]);
+      return () => page.abort();
+    }
+
+    if (context) {
+      const ready = registerCartTools();
+      context.waitForToolsUntil?.(ready); // Chrome 160부터: 등록이 끝날 때까지 기다리라고 알린다
+      window.leaveCart = await ready;
+    }
+    document.body.dataset.ready = "true";
+  </script>
+</html>
