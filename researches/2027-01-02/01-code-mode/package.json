@@ -1,0 +1,8 @@
+{
+  "name": "code-mode-demo",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx orders.ts" },
+  "dependencies": { "@ai-sdk/code-mode": "2.0.23", "ai": "7.1.23", "zod": "^4.0.0" },
+  "devDependencies": { "tsx": "^4.23.18" }
+}
